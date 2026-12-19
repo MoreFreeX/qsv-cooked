@@ -23,8 +23,8 @@
 
 | 文件 | 说明 |
 |---|---|
-| `QSV解密工具_vX.Y_内置ffmpeg.exe` | 内置 ffmpeg，拿到就能用 |
-| `QSV解密工具_vX.Y.exe` | 需要系统 PATH 中有 `ffmpeg`，或把 `ffmpeg.exe` 放程序同目录 / 启动后手动选择 |
+| `qsv-cooked-vX.Y-with-ffmpeg.exe` | 内置 ffmpeg，拿到就能用 |
+| `qsv-cooked-vX.Y.exe` | 需要系统 PATH 中有 `ffmpeg`，或把 `ffmpeg.exe` 放程序同目录 / 启动后手动选择 |
 
 三个版本（v1.0 / v1.1 / v1.2）的 exe 与对应的源码文件都挂在各自 Release 里。
 
