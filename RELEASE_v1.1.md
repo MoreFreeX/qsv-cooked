@@ -6,14 +6,14 @@
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| `QSV解密工具_v1.1_内置ffmpeg.exe` | 66.6 MB | **内置 ffmpeg**，拿到就能用：不需要安装 Python、ffmpeg，不需要联网 |
-| `QSV解密工具_v1.1.exe` | 26.3 MB | 不内置 ffmpeg：需要系统 PATH 中有 `ffmpeg`，或把 `ffmpeg.exe` 放到程序同目录，或启动后手动选择 |
+| `qsv-cooked-v1.1-with-ffmpeg.exe` | 69.0 MB | **内置 ffmpeg**，拿到就能用：不需要安装 Python、ffmpeg，不需要联网 |
+| `qsv-cooked-v1.1.exe` | 28.7 MB | 不内置 ffmpeg：需要系统 PATH 中有 `ffmpeg`，或把 `ffmpeg.exe` 放到程序同目录，或启动后手动选择 |
 
 SHA256：
 - 内置版：`DF922D07B7AB6480A4E14692538733C79C5EDAAB7274FF19072A0233A4D07FCF`
 - 标准版：`747E4A02D6F413C2D9AE0657354025FD94B627720DB39554E6474A5253671295`
 
-旧版本 `QSV解密工具_v1.0.exe` 保留在本文件夹，方便回退。
+旧版本 `qsv-cooked-v1.0.exe` 保留在本文件夹，方便回退。
 
 ## 新增 / 改进
 
@@ -76,7 +76,7 @@ SHA256：
 
 ## 使用方法
 
-1. 双击 `QSV解密工具_v1.1_内置ffmpeg.exe`（或标准版，需有 ffmpeg）。
+1. 双击 `qsv-cooked-v1.1-with-ffmpeg.exe`（或标准版，需有 ffmpeg）。
 2. 点「添加 QSV 文件…」或在窗口里拖入一个或多个 `.qsv` 文件。
 3. 点「开始解密」，等待进度条走完。
 4. 完成后在源文件同目录得到同名 `.mp4`。
