@@ -28,7 +28,7 @@ except Exception:  # pragma: no cover
 
 import numpy as np
 
-APP_VERSION = "1.2"
+APP_VERSION = "1.3"
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -217,6 +217,343 @@ def key_from_info(info):
     except UnicodeDecodeError:
         b64 = td
     return ticket_to_key(b64)
+
+
+
+# --------------------------------------------------------------------------
+# v5 (ChinaDRM v5 / monaLisa v5)
+# --------------------------------------------------------------------------
+import zlib as _zlib
+
+_V5_T_B64 = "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"
+_V5_TRAW = _zlib.decompress(base64.b64decode(_V5_T_B64))
+_V5_T0, _V5_T1, _V5_T2, _V5_T3 = [
+    list(struct.unpack_from("<256I", _V5_TRAW, i * 1024)) for i in range(4)
+]
+
+
+def _v5_F(blk16, ctx):
+    """v5 的 10 轮 SM4 系块变换 F(counter, ctx)。ctx = 176 字节 key schedule。"""
+    T0, T1, T2, T3 = _V5_T0, _V5_T1, _V5_T2, _V5_T3
+    A = int.from_bytes(blk16[0:4], "big") ^ int.from_bytes(ctx[0:4], "little")
+    B = int.from_bytes(blk16[4:8], "big") ^ int.from_bytes(ctx[4:8], "little")
+    C = int.from_bytes(blk16[8:12], "big") ^ int.from_bytes(ctx[8:12], "little")
+    D = int.from_bytes(blk16[12:16], "big") ^ int.from_bytes(ctx[12:16], "little")
+
+    def b(x, i):
+        return (x >> (8 * i)) & 0xff
+
+    for i in range(9):
+        off = 0x10 + 16 * i
+        rk = [int.from_bytes(ctx[off + 4 * j:off + 4 * j + 4], "little") for j in range(4)]
+        n0 = T0[b(A, 3)] ^ T2[b(B, 2)] ^ T1[b(C, 1)] ^ T3[b(D, 0)] ^ rk[0]
+        n1 = T0[b(B, 3)] ^ T2[b(C, 2)] ^ T1[b(D, 1)] ^ T3[b(A, 0)] ^ rk[1]
+        n2 = T0[b(C, 3)] ^ T2[b(D, 2)] ^ T1[b(A, 1)] ^ T3[b(B, 0)] ^ rk[2]
+        n3 = T0[b(D, 3)] ^ T2[b(A, 2)] ^ T1[b(B, 1)] ^ T3[b(C, 0)] ^ rk[3]
+        A, B, C, D = n0, n1, n2, n3
+
+    fk = [int.from_bytes(ctx[0xa0 + 4 * j:0xa0 + 4 * j + 4], "little") for j in range(4)]
+
+    def bt(tab, x, idx):
+        return (tab[x] >> (8 * idx)) & 0xff
+
+    o0 = (bt(T1, b(A, 3), 3) << 24) | (bt(T3, b(B, 2), 2) << 16) | (bt(T0, b(C, 1), 1) << 8) | bt(T2, b(D, 0), 0)
+    o1 = (bt(T1, b(B, 3), 3) << 24) | (bt(T3, b(C, 2), 2) << 16) | (bt(T0, b(D, 1), 1) << 8) | bt(T2, b(A, 0), 0)
+    o2 = (bt(T1, b(C, 3), 3) << 24) | (bt(T3, b(D, 2), 2) << 16) | (bt(T0, b(A, 1), 1) << 8) | bt(T2, b(B, 0), 0)
+    o3 = (bt(T1, b(D, 3), 3) << 24) | (bt(T3, b(A, 2), 2) << 16) | (bt(T0, b(B, 1), 1) << 8) | bt(T2, b(C, 0), 0)
+    o = [o0 ^ fk[0], o1 ^ fk[1], o2 ^ fk[2], o3 ^ fk[3]]
+    return b"".join(v.to_bytes(4, "big") for v in o)
+
+
+# --------------------------------------------------------------------------
+# v5 全离线派生：ticket(kind2) -> key32 -> ckey32 -> ctx（不需要客户端/网络）
+# --------------------------------------------------------------------------
+_V5_SBOX = bytes.fromhex(
+    "637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0add4a2af9ca472c0"
+    "b7fd9326363ff7cc34a5e5f171d8311504c723c31896059a071280e2eb27b275"
+    "09832c1a1b6e5aa0523bd6b329e32f8453d100ed20fcb15b6acbbe394a4c58cf"
+    "d0efaafb434d338545f9027f503c9fa851a3408f929d38f5bcb6da2110fff3d2"
+    "cd0c13ec5f974417c4a77e3d645d197360814fdc222a908846eeb814de5e0bdb"
+    "e0323a0a4906245cc2d3ac629195e479e7c8376d8dd54ea96c56f4ea657aae08"
+    "ba78252e1ca6b4c6e8dd741f4bbd8b8a703eb5664803f60e613557b986c11d9e"
+    "e1f8981169d98e949b1e87e9ce5528df8ca1890dbfe6426841992d0fb054bb16")
+_V5_CK = [0x01000000, 0x02000000, 0x04000000, 0x08000000, 0x10000000,
+          0x20000000, 0x40000000, 0x80000000, 0x1b000000, 0x36000000]
+_V5_BLOB_B64 = "4SH/G4AAAAAHtMb2c3HfS+tsXTmcJC/xkbDQRdVn+wLoouUC7u39Xv3qaDgi4xwaaFdfwkb9OwGv5nwsaCVGqM/tz9o2TGtyVYUMRc9XNV8xtEWJOJmrlYwVikny9YYUjTpt1Az8/rpKnluo6XOyXp4Gh2Wrze1jE+/6+pEPuoHP5W9xH8eeKRQAAAAyMDIyMTAxOTE0MzIzMi9WMS4wL/8CAAArThfniCebt8uYlW49AeEicxbI6uDpRGfUZJJo2XjuQvOTRfF23NUpalpPIDgE7HA5wVdYiTrLJud/L8QAdcWcN+3FZ+0epHAFWhh8Z4ZWIgSLCkuiVI2goRWLGEj1Q2/ndbgZNANkwGjU/LLev3BgTzTfUn7RJedhkn0nY6GFgjPqhSjhVZxlaoroNJNDULTWPKvzcfrfYJPWU4vpHvCxGMln788OotV+cFzD71p99zP9Niv3u38+xVHSK6s7uh+ZCYjc2ekRRAYs6bCJKt0PwINwmbqqaLrsUvUTIFEoFtGgKbHfokd4wwqkNdYup2MsqYBOnQHgDrb5a2TbR9ebSX/3hYrPuNG9TqoEdfaS0QutbRAYGHdHafZRe02eiUCsdYicwIAE/1Zc0j1Ae/9VrkoU5CziCsr912N9bjySDEm1mofR8FoaJwdoUzxBcljoRe3uLyGpXWs3mLSlgjKGymm0FgsSKrV4qzycVzimEhyrpK3O+HcGyQuorynyWIkfypBEDBJigrSs43s2eyweYMpz1t01fA1h+KcGdM/MSIidTG12yRHP5XvB8BgoByAuzOCZk2LZybl506G6KhSlptm0RGkhqisKFo8j3cFGZALOlb64dpTVeAI8joaX8/jwajTU+B6wqVMCNO9gtg1gSjQ1uukChsDGrHROJcgE/H4AxMRObqVyBUrX7acO07rAT3qbGZNIowlRe5d6RrYp0GAZNHTtNcIUwP9c7Jpv7tF0p0L0IIkxIGgLHKtiCF/AJZ/Q4Rw/vgfdM9NeggnIyNDFngYqw+ReXcWZwtXgpt9up+TEaIY9a5f9oY/gAJNJs9maQhFfISqOrrJ3A1YmM50Oz7EFHqXSHO6mbKzFL1wiVGfR1jGxvmPeaXVPsS+k1/NCFRqsimH9zScNsK8W4StyG+5nYgjf7lz5GKCv+RFrdim9yyfCebHETXIHS8YDl7Zmlmluy4NThq0rBAivfqtPCLSW1gohWLYaVDj1NswoEhFRLm26D+2JtgARNIAAAAAnH13SwCzg0uP59pBNh8zzEqMHpfwh0NrkLve8fAmrosNnspLfVNMXNClH0KAgHqVPQdEAMk1taS156eCqaGZzBt+iGrmeW3Tfirfg0J4j6MDnc1RwRZ6EXg45X0Sbddanbqtj/a2XsbMbPI2QkQaEAisGMpRG2uTkDX7WDRyACQ=="
+
+
+def _v5_sbox_transform(x, rotate=True):
+    if rotate:
+        x = ((x << 8) | (x >> 24)) & 0xFFFFFFFF
+    s = _V5_SBOX
+    return (s[x & 0xff] | (s[(x >> 8) & 0xff] << 8) |
+            (s[(x >> 16) & 0xff] << 16) | (s[(x >> 24) & 0xff] << 24))
+
+
+def _v5_expand(key_bytes, rounds, nwords):
+    W = [int.from_bytes(key_bytes[4 * i:4 * i + 4], "big") for i in range(nwords)]
+    target = rounds * 4 + 4
+    ck_i = 0
+    for i in range(nwords, target):
+        t = W[i - 1]
+        if i % nwords == 0:
+            t = _v5_sbox_transform(t) ^ _V5_CK[ck_i]
+            ck_i += 1
+        elif nwords == 8 and i % nwords == 4:
+            t = _v5_sbox_transform(t, rotate=False)
+        W.append(t ^ W[i - nwords])
+    return b"".join(w.to_bytes(4, "little") for w in W)
+
+
+def _v5_tval(x):
+    T0, T1, T2, T3 = _V5_T0, _V5_T1, _V5_T2, _V5_T3
+    return T0[(x >> 24) & 0xff] ^ T1[(x >> 8) & 0xff] ^ T2[(x >> 16) & 0xff] ^ T3[x & 0xff]
+
+
+_V5_INV_SBOX = [0] * 256
+for _i, _v in enumerate(_V5_SBOX):
+    _V5_INV_SBOX[_v] = _i
+
+
+def _v5_tau(x):
+    s = _V5_SBOX
+    return (s[(x >> 24) & 0xff] << 24) | (s[(x >> 16) & 0xff] << 16) | \
+           (s[(x >> 8) & 0xff] << 8) | s[x & 0xff]
+
+
+def _v5_tauinv(x):
+    s = _V5_INV_SBOX
+    return (s[(x >> 24) & 0xff] << 24) | (s[(x >> 16) & 0xff] << 16) | \
+           (s[(x >> 8) & 0xff] << 8) | s[x & 0xff]
+
+
+def _v5_build_invcols():
+    cols = [_v5_tval(_v5_tauinv(1 << i)) for i in range(32)]
+    M = [[(cols[c] >> r) & 1 for c in range(32)] + [1 if r == c2 else 0 for c2 in range(32)] for r in range(32)]
+    for i in range(32):
+        p = next(r for r in range(i, 32) if M[r][i])
+        M[i], M[p] = M[p], M[i]
+        for r in range(32):
+            if r != i and M[r][i]:
+                M[r] = [a ^ b for a, b in zip(M[r], M[i])]
+    return [sum((M[r][32 + c] & 1) << r for r in range(32)) for c in range(32)]
+
+
+_V5_INVCOLS = _v5_build_invcols()
+
+
+def _v5_linear_inv(y):
+    out = 0
+    for i in range(32):
+        if (y >> i) & 1:
+            out ^= _V5_INVCOLS[i]
+    return out
+
+
+def _v5_tinv(y):
+    return _v5_tauinv(_v5_linear_inv(y))
+
+
+def _v5_words_of(sched, g):
+    b0 = 16 * g
+    return [int.from_bytes(sched[b0 + 4 * j:b0 + 4 * j + 4], "little") for j in range(4)]
+
+
+def _v5_gather(A, B, C, D):
+    def b(x, i):
+        return (x >> (8 * i)) & 0xff
+    g0 = (b(A, 3) << 24) | (b(B, 2) << 16) | (b(C, 1) << 8) | b(D, 0)
+    g1 = (b(B, 3) << 24) | (b(C, 2) << 16) | (b(D, 1) << 8) | b(A, 0)
+    g2 = (b(C, 3) << 24) | (b(D, 2) << 16) | (b(A, 1) << 8) | b(B, 0)
+    g3 = (b(D, 3) << 24) | (b(A, 2) << 16) | (b(B, 1) << 8) | b(C, 0)
+    return g0, g1, g2, g3
+
+
+def _v5_ungather(g0, g1, g2, g3):
+    def b(x, i):
+        return (x >> (8 * i)) & 0xff
+    A = (b(g0, 3) << 24) | (b(g3, 2) << 16) | (b(g2, 1) << 8) | b(g1, 0)
+    B = (b(g1, 3) << 24) | (b(g0, 2) << 16) | (b(g3, 1) << 8) | b(g2, 0)
+    C = (b(g2, 3) << 24) | (b(g1, 2) << 16) | (b(g0, 1) << 8) | b(g3, 0)
+    D = (b(g3, 3) << 24) | (b(g2, 2) << 16) | (b(g1, 1) << 8) | b(g0, 0)
+    return A, B, C, D
+
+
+def _v5_inverse_block(block16, sched, rounds):
+    z = [int.from_bytes(block16[4 * i:4 * i + 4], "big") for i in range(4)]
+    fk = _v5_words_of(sched, rounds)
+    g = [_v5_tauinv(z[i] ^ fk[i]) for i in range(4)]
+    A, B, C, D = _v5_ungather(*g)
+    for i in range(rounds - 2, -1, -1):
+        rk = _v5_words_of(sched, 1 + i)
+        gs = [_v5_tinv(x ^ rk[j]) for j, x in enumerate((A, B, C, D))]
+        A, B, C, D = _v5_ungather(*gs)
+    w = _v5_words_of(sched, 0)
+    return (A ^ w[0]).to_bytes(4, "big") + (B ^ w[1]).to_bytes(4, "big") + \
+           (C ^ w[2]).to_bytes(4, "big") + (D ^ w[3]).to_bytes(4, "big")
+
+
+_V5_DLL_CACHE = {}
+_V5_DLL_MISSING = ("ticket 版本 5 的离线密钥派生需要爱奇艺自带的 mctoplayer.dll："
+                   "请设置环境变量 QSV_MCTOPLAYER 或配置项 mctoplayer 指向该 DLL（14.12.0.218 / 13185408 字节）")
+
+
+def _v5_mctoplayer_candidates():
+    import glob
+    out = []
+    env = os.environ.get("QSV_MCTOPLAYER")
+    if env:
+        out.append(env)
+    try:
+        cfg = load_config()
+        v = (cfg or {}).get("mctoplayer")
+        if v:
+            out.append(v)
+    except Exception:
+        pass
+    out.append(r"D:\aiqiyi-tmp\LStyle\14.12.0.10422\mctoplayer.dll")
+    for pat in (r"C:\Program Files\iQIYI Video\*\mctoplayer.dll",
+                r"C:\Program Files (x86)\iQIYI Video\*\mctoplayer.dll",
+                r"C:\Program Files\iQiyi\*\mctoplayer.dll",
+                r"D:\aiqiyi-tmp\LStyle\*\mctoplayer.dll",
+                r"E:\aiqiyi-tmp\LStyle\*\mctoplayer.dll"):
+        try:
+            out.extend(sorted(glob.glob(pat), reverse=True))
+        except Exception:
+            pass
+    return out
+
+
+def _v5_dll():
+    if _V5_DLL_CACHE.get("f15c50") is not None:
+        return _V5_DLL_CACHE
+    path = None
+    for c in _v5_mctoplayer_candidates():
+        try:
+            if c and os.path.isfile(c) and os.path.getsize(c) == 13185408:
+                path = c
+                break
+        except OSError:
+            continue
+    if path is None:
+        raise ValueError(_V5_DLL_MISSING)
+    import ctypes
+    try:
+        os.add_dll_directory(os.path.dirname(path))
+    except Exception:
+        pass
+    dll = ctypes.CDLL(path)
+    base = dll._handle
+    sig = ctypes.string_at(base + 0x15d60, 16)
+    if sig != bytes.fromhex("4157415641554154565755534883ec38"):
+        raise ValueError("mctoplayer.dll 版本不匹配（0x15d60 入口校验失败）：%s" % path)
+    F15d60 = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int,
+                              ctypes.c_void_p, ctypes.c_int, ctypes.c_int)(base + 0x15d60)
+    F15c50 = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int,
+                              ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int)(base + 0x15c50)
+    _V5_DLL_CACHE.update(dll=dll, base=base, f15d60=F15d60, f15c50=F15c50, path=path)
+    return _V5_DLL_CACHE
+
+
+def _v5_offline_key32(kind2):
+    """用 mctoplayer.dll 内部的 v5 VM（0x15d60 + 0x15c50）把 kind2 变成 key32。"""
+    if len(kind2) != 128:
+        raise ValueError("kind2 长度异常: %d" % len(kind2))
+    import ctypes
+    st = _v5_dll()
+    base = st["base"]
+    blob = base64.b64decode(_V5_BLOB_B64)
+    blob_buf = ctypes.create_string_buffer(blob, len(blob))
+    D = st["f15d60"](base + 0xBE0C70, 0x2329, ctypes.cast(blob_buf, ctypes.c_void_p), len(blob), 2)
+    if not D:
+        raise ValueError("mctoplayer v5 初始化失败")
+    arr = (ctypes.c_uint64 * 3).from_address(D)
+    S, W = arr[0], arr[1]
+    kb = ctypes.create_string_buffer(bytes(kind2), 128)
+    r = st["f15c50"](ctypes.cast(kb, ctypes.c_void_p), 128, ctypes.c_void_p(S), ctypes.c_void_p(W),
+                     ctypes.cast(kb, ctypes.c_void_p), 128)
+    if r != 32:
+        raise ValueError("v5 key32 派生失败（ret=%d）" % r)
+    return kb.raw[:32]
+
+
+def _v5_ctx_from_ticket(kek_data, ckey_cipher):
+    """ticket 的 kind2 + kind1 -> 176 字节 ctx，纯离线。"""
+    key32 = _v5_offline_key32(kek_data)
+    sched = _v5_expand(key32, 14, 8)
+    out = b""
+    prev = b"0" * 16
+    for i in range(0, len(ckey_cipher), 16):
+        c = ckey_cipher[i:i + 16]
+        p = _v5_inverse_block(c, sched, 14)
+        out += bytes(a ^ b for a, b in zip(p, prev))
+        prev = c
+    pad = out[-1] if out else 0
+    if 1 <= pad <= 16:
+        out = out[:-pad]
+    if len(out) < 16:
+        raise ValueError("v5 ckey 解出长度不足")
+    return _v5_expand(out[:16], 10, 4)
+
+
+def _v5_ctx_dir():
+    base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    d = os.path.join(base, "QSVDecryptTool", "v5ctx")
+    try:
+        os.makedirs(d, exist_ok=True)
+    except OSError:
+        pass
+    return d
+
+
+def _v5_ctx_path(ticket_b64):
+    import hashlib
+    h = hashlib.md5(ticket_b64.encode("ascii", "ignore")).hexdigest()
+    return os.path.join(_v5_ctx_dir(), h + ".bin")
+
+
+class _V5Block(object):
+    def __init__(self, ctx):
+        self.ctx = ctx
+
+    def encrypt(self, block16):
+        return _v5_F(block16, self.ctx)
+
+
+def cipher_from_info(info):
+    """按 ticket 版本返回块加密对象（v3 = AES-ECB，v5 = 自定义 F）。"""
+    qi = info.get("qsv_info") or {}
+    drm = qi.get("drmticket") or {}
+    td = (drm.get("ticketdata") or "").strip()
+    if not td:
+        raise ValueError("QSV 内没有 drmticket.ticketdata")
+    inner = base64.b64decode(td)
+    try:
+        b64 = inner.decode("ascii").strip()
+    except UnicodeDecodeError:
+        b64 = td
+    version, uid, kek_data, ckey_cipher = parse_ticket(b64)
+    if version == 3:
+        return AES.new(ticket_to_key(b64), AES.MODE_ECB)
+    if version == 5:
+        ctx = None
+        err = None
+        try:
+            ctx = _v5_ctx_from_ticket(kek_data, ckey_cipher)
+        except Exception as e:
+            err = e
+        if not ctx or len(ctx) != 176:
+            p = _v5_ctx_path(b64)
+            if os.path.isfile(p):
+                try:
+                    ctx = open(p, "rb").read()
+                except OSError:
+                    ctx = None
+            if not ctx or len(ctx) != 176:
+                raise ValueError("ticket 版本 5 密钥上下文派生失败：%s（也没有缓存文件 %s）" % (err, p))
+        return _V5Block(ctx)
+    raise ValueError("ticket 版本 %s 暂不支持（支持 v3 / v5）" % version)
+
 
 
 # --------------------------------------------------------------------------
@@ -472,12 +809,11 @@ def decrypt_to_mp4(path, on_progress=None, stop_event=None, overwrite=True, out_
     has_ticket = bool((qi.get("drmticket") or {}).get("ticketdata"))
     if has_ticket:
         try:
-            key = key_from_info(info)
+            aes = cipher_from_info(info)
         except Exception as e:
             raise RuntimeError("DRM ticket 解析失败: %s" % e)
     else:
-        key = None
-    aes = AES.new(key, AES.MODE_ECB) if key else None
+        aes = None
 
     ff = find_ffmpeg()
     if not ff:
