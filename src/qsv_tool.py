@@ -28,7 +28,7 @@ except Exception:  # pragma: no cover
 
 import numpy as np
 
-APP_VERSION = "1.3"
+APP_VERSION = "1.4"
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -398,9 +398,32 @@ _V5_DLL_MISSING = ("ticket 版本 5 的离线密钥派生需要爱奇艺自带�
                    "请设置环境变量 QSV_MCTOPLAYER 或配置项 mctoplayer 指向该 DLL（14.12.0.218 / 13185408 字节）")
 
 
+def _v5_bundled_dirs():
+    """exe 自带 DLL 的查找位置：PyInstaller onefile 的解包目录 / exe 同目录 / 脚本同目录。"""
+    out = []
+    try:
+        mp = getattr(sys, "_MEIPASS", None)
+        if mp:
+            out.append(mp)
+    except Exception:
+        pass
+    try:
+        out.append(os.path.dirname(os.path.abspath(sys.executable)))
+    except Exception:
+        pass
+    try:
+        out.append(os.path.dirname(os.path.abspath(__file__)))
+    except Exception:
+        pass
+    return out
+
+
 def _v5_mctoplayer_candidates():
     import glob
     out = []
+    for d in _v5_bundled_dirs():
+        out.append(os.path.join(d, "mctoplayer.dll"))
+        out.append(os.path.join(d, "_internal", "mctoplayer.dll"))
     env = os.environ.get("QSV_MCTOPLAYER")
     if env:
         out.append(env)
@@ -452,6 +475,11 @@ def _v5_dll():
     F15c50 = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int,
                               ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int)(base + 0x15c50)
     _V5_DLL_CACHE.update(dll=dll, base=base, f15d60=F15d60, f15c50=F15c50, path=path)
+    try:
+        if os.environ.get("QSV_CLI_LOG") or os.environ.get("QSV_V5_VERBOSE"):
+            print("[v5] mctoplayer.dll:", path, flush=True)
+    except Exception:
+        pass
     return _V5_DLL_CACHE
 
 
