@@ -10,6 +10,7 @@
 
 - 解析 QSV v2 容器：文件头、索引表、内嵌 JSON（qsv_info / m3u8 / drmticket）
 - 从 `drmticket`（MonaLisa v3）离线解出该文件专属的 AES-128 内容密钥
+- v5 ticket（ChinaDRM v5 / monaLisa v5）支持：自定义 10 轮 SM4 系块变换 F + 176 字节 key schedule；v5 的 key32 也走全离线推导（调用本机爱奇艺自带的 mctoplayer.dll 内部 v5 VM），不需要启动客户端、不需要联网
 - 按 MPEG-TS 结构解密 BBTS 加密流（每个 PES 快照当前 SDT 里的 IV，逐段更新）
 - ffmpeg `-c copy` 无损封装成 MP4
 - 图形界面：添加 / 拖拽一个或多个 `.qsv`，实时进度、速度、剩余时间
@@ -26,7 +27,7 @@
 | `qsv-cooked-vX.Y-with-ffmpeg.exe` | 内置 ffmpeg，拿到就能用 |
 | `qsv-cooked-vX.Y.exe` | 需要系统 PATH 中有 `ffmpeg`，或把 `ffmpeg.exe` 放程序同目录 / 启动后手动选择 |
 
-三个版本（v1.0 / v1.1 / v1.2）的 exe 与对应的源码文件都挂在各自 Release 里。
+四个版本（v1.0 / v1.1 / v1.2 / v1.3）的 exe 与对应的源码文件都挂在各自 Release 里。
 
 ## 使用方法
 
@@ -35,6 +36,27 @@
 3. 需要的话在「输出目录」里选择自定义目录（默认与源文件同目录）。
 4. 点「开始解密」，等进度条走完；完成后点「打开输出目录」。
 5. 输出为源文件同名的 `.mp4`（同名已存在默认自动改名 `xxx (1).mp4`，勾选「覆盖已存在的同名 MP4」才覆盖）。
+
+## v5 ticket（ChinaDRM v5 / monaLisa v5）支持
+
+新下载的 qsv 里 `license_version` 可能变成 5，旧版工具会报 `ticket 版本 5 暂不支持`。v5 的链路和 v3 完全不同：
+
+1. ticket 解出来还是 TLV：`type0` 里 version=5；`type3` 内三块：`kind2` 128B（前 32 字节是要变换的 key 材料）、`kind1` 48B（CkeyCipherData）、`kind3` 128B。
+2. 客户端 SDK（`mctoplayer.dll`）先校验 kind2 整块（内含 RSA-512 验签），通过后用内部逻辑把前 32 字节变换成 `key32`。
+3. `key32` 配 14 轮 key schedule（`schedule(key32, rounds=14, nwords=8)`）做 CBC 解密（IV=ASCII `"0"*16`）解开 `kind1` → PKCS#7 unpad → 32 字节 `ckey32`。
+4. `ckey32[0:16]` 再走 10 轮 key schedule → 176 字节 `ctx`。
+5. 媒体流解密规则同 v3 的 BBTS（SDT 里的 `v<32hex>` 取前 12 字节 + `00000000` 作 counter，`c % 10 == 0` 或最后一块用块变换，其余块用递增 counter 原值），只是块变换由 `AES_ECB` 换成自定义的 `F(counter, ctx)`（10 轮 SM4 系 SPN，4 张 T 表以 AES S 盒打底，密钥表 176 字节）。
+
+v5 的 `key32`（kind2 前 32 字节的变换）现在也是**全离线**的：工具用 ctypes 加载本机爱奇艺客户端目录里的 `mctoplayer.dll`（验证版本 14.12.0.218 / 13,185,408 字节），调用它内部的两个函数完成推导：
+
+- `0x15d60`：用内嵌的 1063 字节 v5 策略 blob（见 `_V5_BLOB_B64`）+ 全局会话对象初始化 v5 状态机（先对 blob 执行一次内部 VM 编译/解析）
+- `0x15c50`：把 ticket 里的 128 字节 `kind2` 交给上面建好的状态机 → 校验整块合法后原地产出 32 字节 `key32`
+
+拿到 `key32` 之后的步骤（14 轮 schedule + CBC 解 kind1 → `ckey32`、10 轮 schedule → 176 字节 `ctx`、媒体流 F 变换）全部在 Python 里完成，流程与旧版一致（seg 级 md5 与之前 helper 抓 ctx 的产物一致，整片 ffmpeg 0 错误）。
+
+- 不需要启动/挂着爱奇艺客户端，不需要 frida，也不需要网络
+- 只需本机装有爱奇艺客户端（用它的 mctoplayer.dll）；找不到时可用环境变量 `QSV_MCTOPLAYER` 或配置项 `mctoplayer` 指定 DLL 路径
+- 旧方案（`v5_ctx_helper.py` 抓一次 ctx 存到 `%APPDATA%\QSVDecryptTool\v5ctx\<ticket md5>.bin`）仍保留为后备：DLL 拿不到时会回退读该缓存文件
 
 ## 这个项目是怎么来的（发现过程）
 
@@ -104,6 +126,7 @@
 
 | 版本 | 主要变化 |
 |---|---|
+| **v1.3** | 支持 v5 ticket（ChinaDRM v5 / monaLisa v5）且为全离线：自定义 F 变换 + key schedule；内嵌 1063B v5 策略 blob，用 mctoplayer.dll 的 v5 VM 由 ticket 直接算 key32 → ckey32 → ctx（不再需要客户端/frida，旧 ctx 缓存仍可回退） |
 | **v1.2** | 状态列右对齐；日志区行距优化；完成耗时格式化；输出目录可选；列宽固定（所有列不能拖）；横向滚动条 |
 | **v1.1** | ffmpeg 静默不弹窗；支持拖拽；跳过已完成；进度区排版重做；剩余时间格式化；依赖自检 + 手动选 ffmpeg；磁盘空间预检；同名文件策略；总进度 / 总剩余；停止及时生效；文件列表改表格 |
 | **v1.0** | 首个版本：QSV 解析 + MonaLisa v3 ticket + BBTS 解密 + ffmpeg 无损封装 + GUI |
@@ -112,7 +135,7 @@
 
 ## 已知限制
 
-- `drmticket` 仅支持 MonaLisa v3（`license_version 3`）；其他版本会报「DRM ticket 解析失败」
+- `drmticket`：v3 完全离线；v5 也是全离线（用本机爱奇艺的 mctoplayer.dll 做 key32 推导，详见上文），没有 DLL 时回退到 `%APPDATA%\QSVDecryptTool\v5ctx\<ticket md5>.bin` 的 ctx 缓存；其他版本会报「DRM ticket 解析失败」
 - 输入必须是iQY QSV v2（MPEG-TS / BBTS）文件
 - 输出文件名与源文件同名；同名已存在默认自动改名，勾选覆盖才覆盖
 - 临时 TS 写在输出目录，需要约 2×源文件大小的剩余空间
@@ -121,17 +144,18 @@
 
 ## 源码
 
-- `src/qsv_tool.py` — v1.2 源码（最新）
+- `src/qsv_tool.py` — v1.3 源码（最新）
 - `src/qsv_tool_v1.0.py` — v1.0 源码快照
+- `src/v5_ctx_helper.py` — v5 ctx 抓取辅助脚本（frida，备用方案）
 
 构建（PyInstaller）：
 
 ```bat
-pyinstaller --noconfirm --onefile --windowed --name QSVDecrypt_v12 ^
+pyinstaller --noconfirm --onefile --windowed --name QSVDecrypt_v13 ^
   --hidden-import tkinterdnd2 --collect-all tkinterdnd2 qsv_tool.py
 
 :: 内置 ffmpeg 版
-pyinstaller --noconfirm --onefile --windowed --name QSVDecrypt_v12_full ^
+pyinstaller --noconfirm --onefile --windowed --name QSVDecrypt_v13_full ^
   --hidden-import tkinterdnd2 --collect-all tkinterdnd2 ^
   --add-binary "C:\path\to\ffmpeg.exe;." qsv_tool.py
 ```
