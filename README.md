@@ -5,7 +5,6 @@
 ![Status](https://img.shields.io/badge/Status-Stable-green.svg)
 [![Release](https://img.shields.io/github/v/release/MoreFreeX/qsv-cooked)](https://github.com/MoreFreeX/qsv-cooked/releases)
 [![Downloads](https://img.shields.io/github/downloads/MoreFreeX/qsv-cooked/total)](https://github.com/MoreFreeX/qsv-cooked/releases)
-[![Stars](https://img.shields.io/github/stars/MoreFreeX/qsv-cooked)](https://github.com/MoreFreeX/qsv-cooked)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 把iQY PC 客户端下载的 `.qsv` 文件解密并转成普通 MP4 的 Windows 桌面工具。
